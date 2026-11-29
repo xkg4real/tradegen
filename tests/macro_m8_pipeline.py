@@ -517,7 +517,7 @@ def test_obs_02_missed_decisions_paged_at_app_start_and_books_carry_weights():
     # the process guard: a second on_app_start is a no-op unless forced; the wired main.py call is guarded
     MD._STARTED["done"] = False
     assert MD.on_app_start(tmp, lambda: U(2026, 10, 8, 7, 0), clocks=CLK) is not None and MD.on_app_start(tmp, lambda: U(2026, 10, 8, 7, 0), clocks=CLK) is None
-    src = (ROOT / "main.py").read_text(encoding="utf-8")
+    src = (ROOT / "legacy_main.py").read_text(encoding="utf-8")
     assert "on_app_start(background=True)" in src and src.count("core.skills.macro_daily") == 1 and "except Exception:" in src.split("on_app_start")[-1]
 
 

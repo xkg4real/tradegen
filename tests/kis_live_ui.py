@@ -253,7 +253,7 @@ def test_delayed_and_partial_market_coverage_are_visible_before_connect():
 
 
 def test_main_wires_navigation_disconnect_and_native_close_without_starting_streams():
-    source=(Path(__file__).resolve().parents[1]/'main.py').read_bytes()
+    source=(Path(__file__).resolve().parents[1]/'legacy_main.py').read_bytes()
     assert b'\r\n' in source and b'\n' not in source.replace(b'\r\n',b'')
     tree=ast.parse(source)
     assert any(isinstance(n,ast.Attribute) and n.attr=='deactivate' for n in ast.walk(tree))
