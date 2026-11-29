@@ -246,7 +246,7 @@ def test_14_page_resize_handler_matches_the_flet_api():
     misspelling is named in comments here and in main.py on purpose."""
     import flet as ft
     assert hasattr(ft.Page, "on_resize"), "Flet renamed the resize event again"
-    source = _code_only(ROOT / "main.py")
+    source = _code_only(ROOT / "legacy_main.py")
     assert re.search(r"page\.on_resize\s*=", source), "no resize handler is attached"
     assert not re.search(r"page\.on_resiz(ed|e_d)\s*=", source), \
         "main.py attaches a handler to an attribute Flet does not define"
@@ -254,7 +254,7 @@ def test_14_page_resize_handler_matches_the_flet_api():
 
 def test_15_views_are_cached_across_navigation():
     """Rebuilding a view on every nav click discarded live state."""
-    source = _read(ROOT / "main.py")
+    source = _read(ROOT / "legacy_main.py")
     assert "cache" in source and "cache[name] = build(" in source
 
 

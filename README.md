@@ -1,5 +1,11 @@
 # TRADEGEN
 
+## 현재 기본 프로그램 · 미국 주식·ETF 차트 엔진
+
+`python main.py`로 차트 모니터를 실행합니다. 토스에서 거래할 수 있고 계좌 예탁금 요건이 없는 Nasdaq-100, S&P 500, NYSE 시가총액 상위 200 구성 주식과 관련 ETF를 하나의 기술지표 점수로 비교합니다. 장중 시세 조회, 과거 종가 재생, 단일 모의계좌를 지원합니다. [설정·점수 계산·모의투자](docs/chart-engine.md) · [종목 원장 작성](docs/chart-catalog.md)
+
+## 이전 프로그램의 개발 기록
+
 TRADEGEN is the trading program split off QUANTGEN on 2026-10-23, as a byte copy
 of all 959 files. QUANTGEN stays pure quant research that goes no further than
 paper trading. TRADEGEN is where trading for the owner's own account is designed,

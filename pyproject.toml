@@ -13,16 +13,16 @@ dependencies = [
   "requests>=2.31",
   "websockets==16.0",
   "python-dotenv>=1.0", "tzdata>=2024.1; sys_platform == 'win32'",
-  "numpy>=1.26", "pandas>=2.1", "scipy>=1.11", "matplotlib>=3.8", "gs-quant>=1.0",
+  "exchange_calendars==4.13.2", "numpy>=1.26", "pandas>=2.1", "scipy>=1.11", "matplotlib>=3.8", "gs-quant>=1.0",
   "yfinance>=0.2", "pandas-datareader>=0.10",
   "cryptography==49.0.0",
 ]
 
 [tool.setuptools]
-py-modules = ["main", "config"]
+py-modules = ["main", "legacy_main", "config"]
 
 [tool.setuptools.packages.find]
-include = ["core*", "data*", "ui*", "execution*"]
+include = ["chart_engine*", "core*", "data*", "ui*", "execution*"]
 exclude = ["_legacy*", "tests*", "qa*"]
 
 [tool.flet]
