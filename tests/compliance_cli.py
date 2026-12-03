@@ -227,15 +227,18 @@ def test_check_code_1_due_within_14_days():
 
 
 def test_check_review_day_is_due_not_overdue():
-    first, _ = _dates()
-    assert first == min(r.review_by for r in rules.parse_rules(fx.shipped_bytes("rules")).rows), first
+    # the earliest review_by, not _dates()'s first date: since the 2026-12-03 re-review an auto_off comes earlier
+    first = min(r.review_by for r in rules.parse_rules(fx.shipped_bytes("rules")).rows)
     with _signed_home():
         on_day = rules.check(first)
         window = rules.check(first - timedelta(days=14))
-    assert on_day["code"] == 1 and on_day["overdue"] == [], on_day["lines"]      # stale only after the day (gate)
+    for out in (on_day, window):
+        # an auto_off or effective_until already passed is overdue on its own; no review_by is overdue (gate)
+        assert all(i["field"] != "review_by" for i in out["overdue"]), out["lines"]
+        assert out["code"] == (2 if out["overdue"] else 1), out["lines"]
     assert any(i["field"] == "review_by" and i["date"] == first.isoformat() and i["days_left"] == 0
                for i in on_day["due"]), on_day["due"]
-    assert window["code"] == 1 and any(i["days_left"] == 14 for i in window["due"]), window["lines"]   # 14 is due
+    assert any(i["field"] == "review_by" and i["days_left"] == 14 for i in window["due"]), window["lines"]   # 14 is due
 
 
 def test_check_code_2_overdue():
