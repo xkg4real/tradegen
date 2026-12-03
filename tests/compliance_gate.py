@@ -636,7 +636,8 @@ def test_okx_auto_off_at_the_asia_seoul_boundary():
     # and 00:00:00 KST on 12-03 on 12-03. The gate sees only the date; load_context's conversion of a moment into it
     # is Task 13's test_decision_date_is_the_asia_seoul_date_of_now. The boundary is tested on a modelled re-review so
     # a later review of the shipped row cannot move it: a review on 2026-11-15 may move review_by to 2026-12-02 (P15:
-    # within 31 days, before the 2026-12-03 affected_by date). The shipped row, re-reviewed 2026-11-10, is due 12-02.
+    # within 31 days, before the 2026-12-03 affected_by date). The shipped row's own review_by decides whether its
+    # stale reason joins the auto_off one (since the 2026-12-03 re-review it does not on 12-03).
     row = _t8_row("KR-OKX-SPOT")
     review = dataclasses.replace(row.reviews[-1], date=_T8_DAY(2026, 11, 15))
     state = _t8_with_rows(F.approved(), {"KR-OKX-SPOT": {"review_by": _T8_DAY(2026, 12, 2),
@@ -649,9 +650,11 @@ def test_okx_auto_off_at_the_asia_seoul_boundary():
     off = gate.decide(_t8_okx_buy(), F.ctx(active=state, date=after, owner=_t8_okx_owner()))
     assert off.verdict == model.BLOCK and off.reasons == ("stale: review by 2026-12-02 passed (KR-OKX-SPOT)",
                                                           "auto_off 2026-12-03: KR-OKX-SPOT"), off.reasons
-    for day, want in ((before, ok), (after, off)):
+    for day, want in ((before, ok), (after, off)):      # the shipped row: same verdicts; its own review_by decides
         shipped = gate.decide(_t8_okx_buy(), F.ctx(date=day, owner=_t8_okx_owner()))
-        assert (shipped.verdict, shipped.reasons) == (want.verdict, want.reasons), (day, shipped.reasons)
+        stale = _t8_row("KR-OKX-SPOT").review_by < day
+        reasons = tuple(r for r in want.reasons if stale or not r.startswith("stale: "))
+        assert (shipped.verdict, shipped.reasons) == (want.verdict, reasons), (day, shipped.reasons)
 
 
 def test_rows_are_in_force_from_effective_from_until_effective_until():
@@ -671,8 +674,10 @@ def test_rows_are_in_force_from_effective_from_until_effective_until():
 
 
 def test_okx_sell_for_usdt_is_an_exit_after_auto_off():
-    c = F.ctx(date=_T8_DAY(2026, 12, 3), holdings={("okx", "BTC"): 0.01, ("okx", "USDT"): 100.0},
-              owner=_t8_okx_owner())
+    row = _t8_row("KR-OKX-SPOT")                        # a day after both auto_off and the row's review_by
+    on = max(_T8_DAY(2026, 12, 3), row.review_by + _t8_dt.timedelta(days=1))
+    assert on < row.effective_until, on                 # the row is still in force that day
+    c = F.ctx(date=on, holdings={("okx", "BTC"): 0.01, ("okx", "USDT"): 100.0}, owner=_t8_okx_owner())
     sell = gate.decide(_t8_okx_buy(action="sell"), c)
     assert sell.verdict == model.ALLOW_EXIT and sell.kind == "close_long" and sell.reasons == (), sell.reasons
     assert f"stale: review by {_t8_row('KR-OKX-SPOT').review_by} passed (KR-OKX-SPOT)" in sell.warnings
@@ -685,7 +690,7 @@ def test_okx_sell_for_usdt_is_an_exit_after_auto_off():
 
 
 def test_withdrawal_to_upbit_ignores_stale_rows_and_unsigned_code():
-    on = _T8_DAY(2026, 12, 3)
+    on = max(_t8_row(r).review_by for r in ("KR-DOMESTIC-SPOT", "KR-OKX-WITHDRAW")) + _t8_dt.timedelta(days=1)
     assert on > _t8_row("KR-DOMESTIC-SPOT").review_by and on > _t8_row("KR-OKX-WITHDRAW").review_by
     c = F.ctx(date=on, code_signed=False, holdings={("okx", "BTC"): 0.01}, owner=_t8_owner())
     d = gate.decide(_t7_withdraw(), c)
@@ -1461,7 +1466,8 @@ def test_grey_rows_names_the_in_force_grey_rows_of_the_leg():
     assert gate.grey_rows(_t9_plan("okx", "USDT", c.date, 5), c) == ("KR-OKX-SPOT",)
     for venue, symbol in (("upbit", "BTC"), ("kis", "005930"), ("kis", "069500"), ("kis", "SPY")):
         assert gate.grey_rows(_t9_plan(venue, symbol, c.date, 5), c) == (), (venue, symbol)
-    for on, ids in ((day(2026, 1, 14), ()), (day(2026, 1, 15), ("KR-OKX-SPOT",)),
+    start = _t8_row("KR-OKX-SPOT").effective_from                   # read from the row: a re-review may move it
+    for on, ids in ((start - _t8_dt.timedelta(days=1), ()), (start, ("KR-OKX-SPOT",)),
                     (day(2026, 12, 3), ("KR-OKX-SPOT",)),          # auto_off blocks new exposure; still in force
                     (day(2027, 2, 17), ("KR-OKX-SPOT",)), (day(2027, 2, 18), ())):
         assert gate.grey_rows(okx, F.ctx(date=on)) == ids, on
